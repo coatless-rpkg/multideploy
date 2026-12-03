@@ -97,7 +97,7 @@ template_mapping <- file_mapping(
   dir = system.file(package = "multideploy"),
   preserve_structure = TRUE
 )
-#> ℹ Created file mapping with 24 files
+#> ℹ Created file mapping with 26 files
 
 # Combine explicit mappings with directory-based mappings
 combined_mapping <- file_mapping(
@@ -106,5 +106,5 @@ combined_mapping <- file_mapping(
   target_prefix = ".github/"
 )
 #> ! Local file does not exist: specific/file.R
-#> ℹ Created file mapping with 25 files
+#> ℹ Created file mapping with 27 files
 ```

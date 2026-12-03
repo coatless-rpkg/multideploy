@@ -50,17 +50,17 @@ mapping <- file_mapping(
   dir = system.file(package = "multideploy")
 )
 #> ! Local file does not exist: R/functions.R
-#> ℹ Created file mapping with 25 files
+#> ℹ Created file mapping with 27 files
 # The mapping is automatically printed when not assigned
 
 # Control how many files are displayed
 mapping <- file_mapping(dir = system.file(package = "multideploy"))
-#> ℹ Created file mapping with 24 files
+#> ℹ Created file mapping with 26 files
 print(mapping, max_files = 5)  # Show only first 5 mappings
 #> 
 #> ── File Mapping ──
 #> 
-#> 24 files mapped for deployment
+#> 26 files mapped for deployment
 #> 
 #> • ✔ /home/runner/work/_temp/Library/multideploy/DESCRIPTION → DESCRIPTION
 #> • ✔ /home/runner/work/_temp/Library/multideploy/INDEX → INDEX
@@ -70,5 +70,5 @@ print(mapping, max_files = 5)  # Show only first 5 mappings
 #> • ✔ /home/runner/work/_temp/Library/multideploy/Meta/hsearch.rds → hsearch.rds
 #> 
 #> Note: ✔ indicates file exists, ✖ indicates file not found
-#> ℹ ... and 19 more files not shown
+#> ℹ ... and 21 more files not shown
 ```
