@@ -14,7 +14,7 @@ knitr::opts_chunk$set(
 )
 ```
 
-# multideploy <img src="man/figures/multideploy-logo.svg" align="right" width="139" alt="a hex logo for the multideploy R package" />
+# multideploy <picture><source media="(prefers-color-scheme: dark)" srcset="man/figures/multideploy-logo-dark.svg"><img src="man/figures/multideploy-logo.svg" align="right" width="139" alt="a hex logo for the multideploy R package" /></picture>
 
 <!-- badges: start -->
 [![R-CMD-check](https://github.com/coatless-rpkg/multideploy/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/coatless-rpkg/multideploy/actions/workflows/R-CMD-check.yaml)
