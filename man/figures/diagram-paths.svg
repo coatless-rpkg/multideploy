@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="md-diagram" width="720" height="462" viewBox="0 0 720 462" role="img" aria-label="How file_mapping() builds a target path from a directory" aria-describedby="paths-about">
+  <desc id="paths-about">The local file templates/workflows/ci.yml has three parts: the directory you point at, the folders below it, and the file name. The directory is left behind and target_prefix goes in front instead. With target_prefix = ".github/" and preserve_structure = TRUE the folders are kept, giving .github/workflows/ci.yml. With FALSE, the default, they are dropped, giving .github/ci.yml. A prefix without a slash at the end runs into the name, giving .githubci.yml. Without their folders, files with the same name land on one path.</desc>
+  <style>
+    /* Light by default. Dark on a page with data-bs-theme="dark", or, as an
+       image of its own, when the reader's system or page is dark. */
+    .md-diagram {
+      --bg: #f2f7fd; --card: #ffffff; --line: #bfd0e4; --flow: #6c88ab;
+      --ink: #14253c; --soft: #4a5d77; --soft-bg: #e3eaf3;
+      --blue: #265f9b; --blue-bg: #dce9f7; --on-blue: #ffffff;
+      --green: #1f7647; --green-bg: #dcf2e4; --coral: #b23a27; --coral-bg: #fbe3de;
+      font: 15px system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    [data-bs-theme="dark"] .md-diagram {
+      --bg: #152234; --card: #1c2f48; --line: #385272; --flow: #6e8bb0;
+      --ink: #f3f8fe; --soft: #a9bdd6; --soft-bg: #2a3f5c;
+      --blue: #7cbdf2; --blue-bg: #21456a; --on-blue: #10233a;
+      --green: #6fdba0; --green-bg: #1b4a38; --coral: #ff9f8b; --coral-bg: #56302f;
+    }
+    @media (prefers-color-scheme: dark) {
+      .md-diagram:root {
+        --bg: #152234; --card: #1c2f48; --line: #385272; --flow: #6e8bb0;
+        --ink: #f3f8fe; --soft: #a9bdd6; --soft-bg: #2a3f5c;
+        --blue: #7cbdf2; --blue-bg: #21456a; --on-blue: #10233a;
+        --green: #6fdba0; --green-bg: #1b4a38; --coral: #ff9f8b; --coral-bg: #56302f;
+      }
+    }
+    /* In a page: as wide as the text allows, but never too small to read */
+    .md-diagram:not(:root) { max-width: 100%; min-width: 600px; height: auto; }
+    .md-diagram text { fill: var(--ink); }
+    .md-diagram .md-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; font-size: 14px; }
+    .md-diagram .md-bold { font-weight: 600; }
+    .md-diagram .md-note { fill: var(--soft); font-size: 14px; }
+    .md-diagram .md-bg { fill: var(--bg); stroke: var(--line); }
+    .md-diagram .md-card { fill: var(--card); stroke: var(--line); }
+    .md-diagram .md-flow { fill: none; stroke: var(--flow); stroke-width: 2; stroke-linecap: round; }
+    .md-diagram .md-tip { fill: var(--flow); }
+    .md-diagram .md-badge { fill: var(--blue); }
+    .md-diagram .md-number { fill: var(--on-blue); font-size: 14px; font-weight: 700; text-anchor: middle; }
+    .md-diagram .md-mid { text-anchor: middle; }
+    .md-diagram rect.md-blue { fill: var(--blue-bg); }
+    .md-diagram rect.md-green { fill: var(--green-bg); }
+    .md-diagram rect.md-coral { fill: var(--coral-bg); }
+    .md-diagram rect.md-grey { fill: var(--soft-bg); }
+    .md-diagram text.md-blue, .md-diagram tspan.md-blue { fill: var(--blue); }
+    .md-diagram text.md-green { fill: var(--green); }
+    .md-diagram text.md-coral, .md-diagram tspan.md-coral { fill: var(--coral); }
+    .md-diagram text.md-grey, .md-diagram tspan.md-grey { fill: var(--soft); }
+    .md-diagram .md-path { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; font-size: 17px; text-anchor: middle; }
+    .md-diagram .md-lead { fill: none; stroke: var(--flow); stroke-width: 1.5; stroke-dasharray: 2 4; stroke-linecap: round; }
+    .md-diagram .md-typed { fill: var(--card); stroke: var(--flow); stroke-width: 1.5; }
+  </style>
+  <rect class="md-bg" x=".5" y=".5" width="719" height="461" rx="14"/>
+
+  <!-- The local file, in three parts -->
+  <text class="md-code md-mid" x="364" y="38">dir</text><text class="md-note md-mid" x="364" y="57">left behind</text>
+  <text class="md-mid" x="496" y="38">folders below it</text><text class="md-note md-mid" x="496" y="57">kept if you ask</text>
+  <text class="md-mid" x="608" y="38">file name</text><text class="md-note md-mid" x="608" y="57">always kept</text>
+  <path class="md-flow" d="M364 66v7M496 66v7M608 66v7"/>
+  <text class="md-bold" x="28" y="105">On your computer</text>
+  <rect class="md-grey" x="300" y="80" width="128" height="40" rx="6"/><text class="md-path md-grey" x="364" y="106" textLength="102">templates/</text>
+  <rect class="md-blue" x="432" y="80" width="128" height="40" rx="6"/><text class="md-path md-blue" x="496" y="106" textLength="102">workflows/</text>
+  <rect class="md-green" x="564" y="80" width="88" height="40" rx="6"/><text class="md-path md-green" x="608" y="106" textLength="61">ci.yml</text>
+  <path class="md-lead" d="M496 126v54M608 126v54M608 232v20"/>
+
+  <!-- With the folders -->
+  <text class="md-bold" x="28" y="164">In each repository, with</text>
+  <text class="md-code" x="28" y="203">preserve_structure = TRUE</text><text class="md-note" x="28" y="222">keeps the folders</text>
+  <rect class="md-typed" x="322.75" y="186.75" width="104.5" height="38.5" rx="6"/><text class="md-path" x="375" y="212" textLength="82">.github/</text>
+  <rect class="md-blue" x="432" y="186" width="128" height="40" rx="6"/><text class="md-path md-blue" x="496" y="212" textLength="102">workflows/</text>
+  <rect class="md-green" x="564" y="186" width="88" height="40" rx="6"/><text class="md-path md-green" x="608" y="212" textLength="61">ci.yml</text>
+
+  <!-- Without the folders -->
+  <text class="md-code" x="28" y="275">preserve_structure = FALSE</text><text class="md-note" x="28" y="294">the default, drops them</text>
+  <rect class="md-typed" x="454.75" y="258.75" width="104.5" height="38.5" rx="6"/><text class="md-path" x="507" y="284" textLength="82">.github/</text>
+  <rect class="md-green" x="564" y="258" width="88" height="40" rx="6"/><text class="md-path md-green" x="608" y="284" textLength="61">ci.yml</text>
+  <path class="md-flow" d="M375 233v13"/>
+  <text class="md-code md-mid" x="375" y="265">target_prefix</text><text class="md-note md-mid" x="375" y="284">goes in front,</text><text class="md-note md-mid" x="375" y="302">as you wrote it</text>
+
+  <!-- Two things to watch -->
+  <rect class="md-card" x="24.5" y="334.5" width="327" height="103" rx="8"/>
+  <text class="md-bold" x="42" y="361">End a folder with a slash</text>
+  <text class="md-code" x="42" y="389">target_prefix = ".github"</text>
+  <text class="md-code" x="42" y="416">→ <tspan class="md-coral">.githubci.yml</tspan></text>
+  <rect class="md-card" x="368.5" y="334.5" width="327" height="103" rx="8"/>
+  <text class="md-bold" x="386" y="361">Two files can't share a path</text>
+  <text class="md-code" x="386" y="389">R/README.md, docs/README.md</text>
+  <text class="md-code" x="386" y="416">→ <tspan class="md-coral">README.md</tspan>, twice</text>
+</svg>

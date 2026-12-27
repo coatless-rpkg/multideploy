@@ -1,0 +1,231 @@
+---
+title: "Get started"
+description: >
+  From a token to your first pull requests. You can follow along on a
+  pretend GitHub, without touching a repository.
+vignette: >
+  %\VignetteIndexEntry{Get started}
+  %\VignetteEngine{quarto::html}
+  %\VignetteEncoding{UTF-8}
+knitr:
+  opts_chunk:
+    collapse: true
+    comment: "#>"
+---
+
+```{r}
+#| label: setup
+#| include: false
+work <- tempfile("multideploy-")
+dir.create(work)
+knitr::opts_knit$set(root.dir = work)
+options(cli.width = 76, width = 76)
+# Nothing here reaches GitHub. This keeps gh from looking up your real token.
+Sys.setenv(GITHUB_PAT = paste0("ghp_", strrep("0", 36)))
+```
+
+multideploy sends the same files to many GitHub repositories. Reach for it when
+a CI workflow, a linter configuration, or a contributing guide should be the
+same everywhere, and you would rather not copy it by hand.
+
+A rollout takes a few lines of R: list the repositories, say which file goes
+where, and send it.
+
+::: {.diagram style="overflow-x: auto; margin: 1.5rem 0;"}
+```{=html}
+{{< include ../man/figures/diagram-workflow.svg >}}
+```
+:::
+
+## Connect to GitHub
+
+multideploy reaches GitHub through the [gh](https://gh.r-lib.org/) package, which
+looks for your personal access token in the `GITHUB_PAT` and `GITHUB_TOKEN`
+environment variables, and then wherever git keeps your credentials. If you
+already push to GitHub over HTTPS, there may be nothing to set up. Otherwise,
+[create a token](https://github.com/settings/tokens) and store it once:
+
+```{r}
+#| label: store-token
+#| eval: false
+gitcreds::gitcreds_set()
+```
+
+To use a token for the current session only:
+
+```{r}
+#| label: session-token
+#| eval: false
+Sys.setenv(GITHUB_PAT = askpass::askpass("What is your GitHub token?"))
+```
+
+What the token may do decides what you can change:
+
+| To change                          | Classic token         | Fine-grained token                    |
+|------------------------------------|-----------------------|---------------------------------------|
+| Files in public repositories       | `public_repo`         | Contents: read and write              |
+| Files in private repositories      | `repo`                | Contents: read and write              |
+| Anything in `.github/workflows/`   | the same + `workflow` | the same + Workflows: read and write  |
+| Pull requests                      | nothing more          | the same + Pull requests: read and write |
+
+`gh::gh_whoami()` shows which account and token are in use.
+
+## Practice first
+
+The examples in these articles run against a stand-in for GitHub that lives in
+memory, with an invented organization called `my-org`. The output is real, but
+nothing is deployed. To follow along without touching a repository, start R in a
+new, empty folder and run this. It also puts a `templates` folder there.
+
+```{r}
+#| label: practice
+source(system.file("fake-github.R", package = "multideploy"))
+use_fake_github()
+example_templates()
+```
+
+Skip it to work with your own repositories.
+
+## Choose the repositories
+
+`repos()` returns a data frame with one row for each repository of a user or an
+organization, including the private ones that your token can see. If you aren't
+sure what an organization is called, `orgs()` lists those you belong to. That
+takes a classic token, because GitHub doesn't tell fine-grained ones.
+
+```{r}
+#| label: repos
+library(multideploy)
+
+repos("my-org")
+```
+
+You will rarely want all of them. Match names with `filter_regex`, or filter the
+result like any other data frame:
+
+```{r}
+#| label: filter
+targets <- repos("my-org", filter_regex = "^api-")
+
+targets[targets$private, ]
+```
+
+## Deploy a file
+
+The API repositories should all use the workflow in
+`templates/workflows/ci.yml`. Start with a dry run, which reads from GitHub but
+changes nothing:
+
+```{r}
+#| label: dry-run
+file_deploy(
+  source_file = "templates/workflows/ci.yml",
+  target_path = ".github/workflows/ci.yml",
+  repos = targets,
+  dry_run = TRUE
+)
+```
+
+If that looks right, do it for real:
+
+```{r}
+#| label: deploy
+results <- file_deploy(
+  source_file = "templates/workflows/ci.yml",
+  target_path = ".github/workflows/ci.yml",
+  repos = targets,
+  commit_message = "Use the shared CI workflow"
+)
+```
+
+GitHub turned down one commit, because `api-legacy` is archived. The other
+repositories still got the file. The result is a data frame too, so you can pick
+out what needs your attention:
+
+```{r}
+#| label: errors
+subset(results, status == "error", select = c(repository, message))
+```
+
+This is how each repository gets its status:
+
+::: {.diagram style="overflow-x: auto; margin: 1.5rem 0;"}
+```{=html}
+{{< include ../man/figures/diagram-status.svg >}}
+```
+:::
+
+Only files that are missing or different get a commit, so you can run the same
+call again whenever you like. This time there is nothing left to do:
+
+```{r}
+#| label: deploy-again
+again <- file_deploy(
+  source_file = "templates/workflows/ci.yml",
+  target_path = ".github/workflows/ci.yml",
+  repos = targets[targets$name != "api-legacy", ],
+  quiet = TRUE
+)
+again
+```
+
+## Open pull requests instead
+
+`file_deploy()` commits straight to a branch. When someone should review the
+change first, or when it spans several files, use `file_mapping()` and
+`pr_create()`:
+
+```{r}
+#| label: pull-requests
+mapping <- file_mapping(
+  "templates/workflows/ci.yml" = ".github/workflows/ci.yml",
+  "templates/.lintr" = ".lintr"
+)
+
+pr_create(
+  repos = targets,
+  branch_name = "shared-config",
+  title = "Use the shared configuration",
+  body = "Brings the workflow and linter settings up to date.",
+  file_mapping = mapping
+)
+```
+
+Each step has an article of its own: `vignette("mapping-files")` covers whole
+folders of files, and `vignette("pull-requests")` covers what happens in each
+repository, running a rollout again, and what to do about errors.
+
+## Read and change a single file
+
+`file_content()` and `file_update()` work on one file in one repository. Read it,
+change it, and send it back:
+
+```{r}
+#| label: single-file
+lintr <- file_content("my-org/api-auth", ".lintr")
+cat(lintr$content)
+
+update <- file_update(
+  repo = "my-org/api-auth",
+  path = ".lintr",
+  content = sub("80", "120", lintr$content),
+  message = "Allow longer lines",
+  sha = lintr$sha
+)
+```
+
+The `sha` tells GitHub which version you are replacing. If someone else changed
+the file in the meantime, GitHub refuses the update instead of losing their work.
+
+## Good habits
+
+1. **Do a dry run first.** `dry_run = TRUE` shows what would happen in every
+   repository.
+2. **Say why in the commit message.** The people who maintain those repositories
+   will read it without the context you have.
+3. **Open pull requests for anything that could break something.** Keep
+   `file_deploy()` for changes that need no discussion.
+4. **Keep your templates in a repository of their own**, so that they have a
+   history too.
+5. **Put the rollout in a script.** Running it again only changes what is out of
+   date. There is [an example](pull-requests.html#a-script-to-keep) to start from.

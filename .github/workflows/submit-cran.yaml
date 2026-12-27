@@ -13,7 +13,10 @@ jobs:
       issues: write                # Needed to create issues
     steps:
       - uses: actions/checkout@v4
-      
+
+      # The vignettes are built with Quarto
+      - uses: quarto-dev/quarto-actions/setup@v2
+
       - name: Submit R package to CRAN
         uses: coatless-actions/cran-submission@v1
         with:

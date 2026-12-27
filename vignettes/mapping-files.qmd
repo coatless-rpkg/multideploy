@@ -1,0 +1,178 @@
+---
+title: "Map files to repositories"
+description: >
+  Say which local file goes where, one by one or for a whole folder.
+vignette: >
+  %\VignetteIndexEntry{Map files to repositories}
+  %\VignetteEngine{quarto::html}
+  %\VignetteEncoding{UTF-8}
+knitr:
+  opts_chunk:
+    collapse: true
+    comment: "#>"
+---
+
+```{r}
+#| label: setup
+#| include: false
+work <- tempfile("multideploy-")
+dir.create(work)
+knitr::opts_knit$set(root.dir = work)
+options(cli.width = 76, width = 76)
+# Nothing here reaches GitHub. This keeps gh from looking up your real token.
+Sys.setenv(GITHUB_PAT = paste0("ghp_", strrep("0", 36)))
+source(system.file("fake-github.R", package = "multideploy"))
+use_fake_github()
+example_templates(file.path(work, "templates"))
+```
+
+A mapping says which local file goes to which path in each repository.
+`file_mapping()` builds one, and `pr_create()` uses it. Building a mapping never
+contacts GitHub, so you can try things until it looks right.
+
+## Name the files
+
+For a few files, write them out. The local file goes on the left, and its place
+in the repositories on the right:
+
+```{r}
+#| label: by-name
+library(multideploy)
+
+file_mapping(
+  "templates/workflows/ci.yml" = ".github/workflows/ci.yml",
+  "templates/.lintr" = ".lintr"
+)
+```
+
+A file that isn't on your computer gets a warning and a cross, so typing
+mistakes show up here rather than halfway through a rollout:
+
+```{r}
+#| label: missing
+file_mapping("templates/.lintrc" = ".lintr")
+```
+
+## Map a folder
+
+With many files, point `dir` at a folder. This one holds:
+
+```{r}
+#| label: folder
+list.files("templates", recursive = TRUE, all.files = TRUE)
+```
+
+The target path of each file is put together from up to three parts:
+
+::: {.diagram style="overflow-x: auto; margin: 1.5rem 0;"}
+```{=html}
+{{< include ../man/figures/diagram-paths.svg >}}
+```
+:::
+
+Use `preserve_structure = TRUE` when the folder is laid out like the place it is
+going to:
+
+```{r}
+#| label: preserve
+file_mapping(
+  dir = "templates",
+  target_prefix = ".github/",
+  preserve_structure = TRUE
+)
+```
+
+Leave it out to collect files in one place, whichever subfolder they came from.
+`pattern` is a regular expression that file names have to match:
+
+```{r}
+#| label: flat
+file_mapping(
+  dir = "templates",
+  pattern = "\\.ya?ml$",
+  target_prefix = ".github/workflows/"
+)
+```
+
+## Hidden files
+
+Files and folders whose name starts with a dot are left out, and you are told how
+many there were. That way a stray `.Renviron` with your passwords is not deployed
+to forty repositories.
+
+When you do want them, either set `hidden = TRUE` or name them yourself, next to
+the folder. Here `.lintr` belongs at the top of the repository, not in `.github/`
+with the rest, so naming it is the better choice:
+
+```{r}
+#| label: hidden
+mapping <- file_mapping(
+  "templates/.lintr" = ".lintr",
+  dir = "templates",
+  target_prefix = ".github/",
+  preserve_structure = TRUE,
+  quiet = TRUE
+)
+mapping
+```
+
+`.git/` and `.DS_Store` are never included, even with `hidden = TRUE`.
+
+## Exceptions to the rule
+
+If you name a file that is also in the folder, the path you gave it wins. So you
+can map a whole folder and still send one of its files elsewhere:
+
+```{r}
+#| label: exception
+file_mapping(
+  "templates/CONTRIBUTING.md" = "docs/CONTRIBUTING.md",
+  dir = "templates",
+  target_prefix = ".github/",
+  preserve_structure = TRUE,
+  quiet = TRUE
+)
+```
+
+## Two files, one path
+
+Without `preserve_structure`, files with the same name in different folders end
+up on the same path. Only one of them could win, so `file_mapping()` warns you and
+`pr_create()` refuses the mapping:
+
+```{r}
+#| label: collision
+docs <- tempfile("docs-")
+dir.create(file.path(docs, "api"), recursive = TRUE)
+file.create(file.path(docs, c("README.md", "api/README.md")))
+
+collision <- file_mapping(dir = docs)
+```
+
+## Use the mapping
+
+Hand it to `pr_create()` to open one pull request in each repository with all of
+the files. That is the subject of `vignette("pull-requests")`.
+
+`file_deploy()` takes a single file. To commit every file in a mapping straight to
+the default branch, call it once for each. Keep what it returns, or you won't
+notice when GitHub refuses one:
+
+```{r}
+#| label: deploy-mapping
+targets <- repos("my-org", filter_regex = "^api-", quiet = TRUE)
+
+results <- lapply(seq_along(mapping), function(i) {
+  deployed <- file_deploy(
+    source_file = names(mapping)[i],
+    target_path = mapping[[i]],
+    repos = targets,
+    commit_message = paste("Use the shared", basename(mapping[[i]])),
+    quiet = TRUE
+  )
+  data.frame(file = mapping[[i]], deployed)
+})
+results <- do.call(rbind, results)
+
+subset(results, status == "error", select = c(file, repository, message))
+```

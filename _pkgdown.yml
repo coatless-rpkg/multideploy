@@ -20,12 +20,14 @@ navbar:
   structure:
     left:  [intro, reference, articles, news]
     right: [github]
-  components:
-    articles:
-      text: Articles
-      menu:
-      - text: Getting Started
-        href: articles/multideploy.html
+
+articles:
+- title: Guides
+  navbar: ~
+  contents:
+  - multideploy
+  - mapping-files
+  - pull-requests
 
 reference:
 - title: Repository Management

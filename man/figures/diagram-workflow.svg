@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="md-diagram" width="720" height="506" viewBox="0 0 720 506" role="img" aria-label="How a rollout works" aria-describedby="workflow-about">
+  <desc id="workflow-about">1. repos() lists your repositories, and you filter out those you don't want. 2. file_mapping() says which local file goes to which path. 3. pr_create() opens a pull request in every repository, or file_deploy() commits one file directly. 4. You get one row back for each repository, such as created, unchanged, or error, and one failing doesn't stop the others.</desc>
+  <style>
+    /* Light by default. Dark on a page with data-bs-theme="dark", or, as an
+       image of its own, when the reader's system or page is dark. */
+    .md-diagram {
+      --bg: #f2f7fd; --card: #ffffff; --line: #bfd0e4; --flow: #6c88ab;
+      --ink: #14253c; --soft: #4a5d77; --soft-bg: #e3eaf3;
+      --blue: #265f9b; --blue-bg: #dce9f7; --on-blue: #ffffff;
+      --green: #1f7647; --green-bg: #dcf2e4; --coral: #b23a27; --coral-bg: #fbe3de;
+      font: 15px system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    [data-bs-theme="dark"] .md-diagram {
+      --bg: #152234; --card: #1c2f48; --line: #385272; --flow: #6e8bb0;
+      --ink: #f3f8fe; --soft: #a9bdd6; --soft-bg: #2a3f5c;
+      --blue: #7cbdf2; --blue-bg: #21456a; --on-blue: #10233a;
+      --green: #6fdba0; --green-bg: #1b4a38; --coral: #ff9f8b; --coral-bg: #56302f;
+    }
+    @media (prefers-color-scheme: dark) {
+      .md-diagram:root {
+        --bg: #152234; --card: #1c2f48; --line: #385272; --flow: #6e8bb0;
+        --ink: #f3f8fe; --soft: #a9bdd6; --soft-bg: #2a3f5c;
+        --blue: #7cbdf2; --blue-bg: #21456a; --on-blue: #10233a;
+        --green: #6fdba0; --green-bg: #1b4a38; --coral: #ff9f8b; --coral-bg: #56302f;
+      }
+    }
+    /* In a page: as wide as the text allows, but never too small to read */
+    .md-diagram:not(:root) { max-width: 100%; min-width: 600px; height: auto; }
+    .md-diagram text { fill: var(--ink); }
+    .md-diagram .md-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; font-size: 14px; }
+    .md-diagram .md-bold { font-weight: 600; }
+    .md-diagram .md-note { fill: var(--soft); font-size: 14px; }
+    .md-diagram .md-bg { fill: var(--bg); stroke: var(--line); }
+    .md-diagram .md-card { fill: var(--card); stroke: var(--line); }
+    .md-diagram .md-flow { fill: none; stroke: var(--flow); stroke-width: 2; stroke-linecap: round; }
+    .md-diagram .md-tip { fill: var(--flow); }
+    .md-diagram .md-badge { fill: var(--blue); }
+    .md-diagram .md-number { fill: var(--on-blue); font-size: 14px; font-weight: 700; text-anchor: middle; }
+    .md-diagram .md-mid { text-anchor: middle; }
+    .md-diagram rect.md-blue { fill: var(--blue-bg); }
+    .md-diagram rect.md-green { fill: var(--green-bg); }
+    .md-diagram rect.md-coral { fill: var(--coral-bg); }
+    .md-diagram rect.md-grey { fill: var(--soft-bg); }
+    .md-diagram text.md-blue, .md-diagram tspan.md-blue { fill: var(--blue); }
+    .md-diagram text.md-green { fill: var(--green); }
+    .md-diagram text.md-coral, .md-diagram tspan.md-coral { fill: var(--coral); }
+    .md-diagram text.md-grey, .md-diagram tspan.md-grey { fill: var(--soft); }
+  </style>
+  <defs>
+    <marker id="workflow-tip" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path class="md-tip" d="M0 0 10 5 0 10z"/></marker>
+  </defs>
+  <rect class="md-bg" x=".5" y=".5" width="719" height="505" rx="14"/>
+
+  <!-- 1. Repositories -->
+  <circle class="md-badge" cx="37" cy="36" r="12"/><text class="md-number" x="37" y="41">1</text>
+  <text x="58" y="41"><tspan class="md-code md-bold">repos()</tspan> lists your repositories</text>
+  <rect class="md-card" x="24.5" y="60.5" width="327" height="134" rx="8"/>
+  <text class="md-code md-note" x="62" y="84">full_name</text><text class="md-code md-note" x="220" y="84">default_branch</text>
+  <path class="md-flow" style="stroke:var(--green)" d="m42 102 4 4 7-8m-11 28 4 4 7-8m-11 28 4 4 7-8"/>
+  <text class="md-code" x="62" y="108">my-org/api-auth</text><text class="md-code" x="220" y="108">main</text>
+  <text class="md-code" x="62" y="132">my-org/api-cart</text><text class="md-code" x="220" y="132">main</text>
+  <text class="md-code" x="62" y="156">my-org/api-legacy</text><text class="md-code" x="220" y="156">master</text>
+  <text class="md-code md-grey" x="62" y="180" text-decoration="line-through">my-org/website</text><text class="md-note" x="220" y="180">filtered out</text>
+
+  <!-- 2. Files -->
+  <circle class="md-badge" cx="381" cy="36" r="12"/><text class="md-number" x="381" y="41">2</text>
+  <text x="402" y="41"><tspan class="md-code md-bold">file_mapping()</tspan> says what goes where</text>
+  <rect class="md-card" x="368.5" y="60.5" width="327" height="134" rx="8"/>
+  <text class="md-code" x="388" y="92">templates/workflows/ci.yml</text>
+  <text class="md-code md-blue" x="388" y="114">→ .github/workflows/ci.yml</text>
+  <text class="md-code" x="388" y="150">templates/.lintr</text>
+  <text class="md-code md-blue" x="388" y="172">→ .lintr</text>
+
+  <!-- 3. Action -->
+  <path class="md-flow" d="M188 195v12q0 14 14 14h144q14 0 14 14v3M532 195v12q0 14-14 14H374q-14 0-14 14"/>
+  <path class="md-flow" marker-end="url(#workflow-tip)" d="M360 235v7"/>
+  <rect class="md-card" x="170.5" y="248.5" width="379" height="66" rx="8"/>
+  <circle class="md-badge" cx="198" cy="282" r="12"/><text class="md-number" x="198" y="287">3</text>
+  <text x="222" y="276"><tspan class="md-code md-bold">pr_create()</tspan> opens a pull request, or</text>
+  <text x="222" y="300"><tspan class="md-code md-bold">file_deploy()</tspan> commits one file directly</text>
+  <text class="md-note" x="566" y="270">Look first, with</text>
+  <text class="md-code md-blue" x="566" y="290">dry_run = TRUE</text>
+
+  <!-- 4. Results -->
+  <path class="md-flow" marker-end="url(#workflow-tip)" d="M360 315v45"/>
+  <path class="md-flow" marker-end="url(#workflow-tip)" d="M360 315v8q0 14-14 14H146q-14 0-14 14v9"/>
+  <path class="md-flow" marker-end="url(#workflow-tip)" d="M360 315v8q0 14 14 14h200q14 0 14 14v9"/>
+  <g>
+    <rect class="md-card" x="24.5" y="366.5" width="215" height="88" rx="8"/>
+    <text class="md-code md-bold" x="40" y="391">api-auth</text>
+    <rect class="md-green" x="40" y="401" width="79" height="22" rx="11"/><text class="md-code md-green md-mid" x="79.5" y="417">created</text>
+    <text class="md-note" x="40" y="442">pull request opened</text>
+    <rect class="md-card" x="252.5" y="366.5" width="215" height="88" rx="8"/>
+    <text class="md-code md-bold" x="268" y="391">api-cart</text>
+    <rect class="md-grey" x="268" y="401" width="96" height="22" rx="11"/><text class="md-code md-grey md-mid" x="316" y="417">unchanged</text>
+    <text class="md-note" x="268" y="442">files already match</text>
+    <rect class="md-card" x="480.5" y="366.5" width="215" height="88" rx="8"/>
+    <text class="md-code md-bold" x="496" y="391">api-legacy</text>
+    <rect class="md-coral" x="496" y="401" width="62" height="22" rx="11"/><text class="md-code md-coral md-mid" x="527" y="417">error</text>
+    <text class="md-note" x="496" y="442">archived, so read-only</text>
+  </g>
+  <circle class="md-badge" cx="37" cy="480" r="12"/><text class="md-number" x="37" y="485">4</text>
+  <text x="58" y="485">You get one row back for each. One failing doesn't stop the others.</text>
+</svg>

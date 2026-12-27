@@ -68,9 +68,19 @@ repositories alone, change it to `repos("my-org", type = "public")`.
   but `pr_create()` now also uses `"updated"`, `"unchanged"`, and
   `"would_update"`.
 
+## Documentation
+
+- Three new articles run against a pretend GitHub, so their output is real:
+  `vignette("multideploy")`, `vignette("mapping-files")`, and
+  `vignette("pull-requests")`. The first one shows how to practice on it yourself.
+- Diagrams show how a rollout works, how target paths are built, how each
+  repository gets its status, and what happens in a pull request.
+
 ## Requirements
 
 - R 4.0.0, gh 1.4.0, and cli 3.6.0 or later.
+- Building the vignettes takes the Quarto command line tools. Installing the
+  package doesn't.
 
 # multideploy 0.1.0
 

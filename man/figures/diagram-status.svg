@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="md-diagram" width="720" height="516" viewBox="0 0 720 516" role="img" aria-label="How file_deploy() decides the status of each repository" aria-describedby="status-about">
+  <desc id="status-about">For each repository, file_deploy() asks three questions. Can it find the branch, in a repository your token can see? If not, the status is error. Is there a file at target_path? If not, the status is created, or skipped when create_if_missing = FALSE. Does the file have the same contents as yours? If so, the status is unchanged and there is no commit. Otherwise it replaces the file and the status is updated. In a dry run, created becomes would_create and updated becomes would_update. GitHub can still refuse a commit, for example because the repository is archived. Then the status is error, which a dry run can't predict.</desc>
+  <style>
+    /* Light by default. Dark on a page with data-bs-theme="dark", or, as an
+       image of its own, when the reader's system or page is dark. */
+    .md-diagram {
+      --bg: #f2f7fd; --card: #ffffff; --line: #bfd0e4; --flow: #6c88ab;
+      --ink: #14253c; --soft: #4a5d77; --soft-bg: #e3eaf3;
+      --blue: #265f9b; --blue-bg: #dce9f7; --on-blue: #ffffff;
+      --green: #1f7647; --green-bg: #dcf2e4; --coral: #b23a27; --coral-bg: #fbe3de;
+      font: 15px system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    [data-bs-theme="dark"] .md-diagram {
+      --bg: #152234; --card: #1c2f48; --line: #385272; --flow: #6e8bb0;
+      --ink: #f3f8fe; --soft: #a9bdd6; --soft-bg: #2a3f5c;
+      --blue: #7cbdf2; --blue-bg: #21456a; --on-blue: #10233a;
+      --green: #6fdba0; --green-bg: #1b4a38; --coral: #ff9f8b; --coral-bg: #56302f;
+    }
+    @media (prefers-color-scheme: dark) {
+      .md-diagram:root {
+        --bg: #152234; --card: #1c2f48; --line: #385272; --flow: #6e8bb0;
+        --ink: #f3f8fe; --soft: #a9bdd6; --soft-bg: #2a3f5c;
+        --blue: #7cbdf2; --blue-bg: #21456a; --on-blue: #10233a;
+        --green: #6fdba0; --green-bg: #1b4a38; --coral: #ff9f8b; --coral-bg: #56302f;
+      }
+    }
+    /* In a page: as wide as the text allows, but never too small to read */
+    .md-diagram:not(:root) { max-width: 100%; min-width: 600px; height: auto; }
+    .md-diagram text { fill: var(--ink); }
+    .md-diagram .md-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; font-size: 14px; }
+    .md-diagram .md-bold { font-weight: 600; }
+    .md-diagram .md-note { fill: var(--soft); font-size: 14px; }
+    .md-diagram .md-bg { fill: var(--bg); stroke: var(--line); }
+    .md-diagram .md-card { fill: var(--card); stroke: var(--line); }
+    .md-diagram .md-flow { fill: none; stroke: var(--flow); stroke-width: 2; stroke-linecap: round; }
+    .md-diagram .md-tip { fill: var(--flow); }
+    .md-diagram .md-badge { fill: var(--blue); }
+    .md-diagram .md-number { fill: var(--on-blue); font-size: 14px; font-weight: 700; text-anchor: middle; }
+    .md-diagram .md-mid { text-anchor: middle; }
+    .md-diagram rect.md-blue { fill: var(--blue-bg); }
+    .md-diagram rect.md-green { fill: var(--green-bg); }
+    .md-diagram rect.md-coral { fill: var(--coral-bg); }
+    .md-diagram rect.md-grey { fill: var(--soft-bg); }
+    .md-diagram text.md-blue, .md-diagram tspan.md-blue { fill: var(--blue); }
+    .md-diagram text.md-green { fill: var(--green); }
+    .md-diagram text.md-coral, .md-diagram tspan.md-coral { fill: var(--coral); }
+    .md-diagram text.md-grey, .md-diagram tspan.md-grey { fill: var(--soft); }
+  </style>
+  <defs>
+    <marker id="status-tip" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path class="md-tip" d="M0 0 10 5 0 10z"/></marker>
+  </defs>
+  <rect class="md-bg" x=".5" y=".5" width="719" height="515" rx="14"/>
+  <text class="md-note" x="28" y="36">For each repository</text><text class="md-note" x="440" y="36">status</text><text class="md-note" x="556" y="36">in a dry run</text>
+
+  <!-- The questions -->
+  <rect class="md-card" x="24.5" y="52.5" width="327" height="62" rx="8"/>
+  <text class="md-bold" x="42" y="79">Can it find the branch?</text><text class="md-note" x="42" y="100">In a repository your token can see</text>
+  <rect class="md-card" x="24.5" y="150.5" width="327" height="62" rx="8"/>
+  <text class="md-bold" x="42" y="177">Is there a file at <tspan class="md-code">target_path</tspan>?</text><text class="md-note" x="42" y="198">On that branch</text>
+  <rect class="md-card" x="24.5" y="248.5" width="327" height="62" rx="8"/>
+  <text class="md-bold" x="42" y="275">Are its contents the same?</text><text class="md-note" x="42" y="296">Byte for byte, whatever kind of file</text>
+  <rect class="md-card" x="24.5" y="346.5" width="327" height="62" rx="8"/>
+  <text class="md-bold" x="42" y="373">Replace it with yours</text><text class="md-note" x="42" y="394">In one commit</text>
+  <path class="md-flow" marker-end="url(#status-tip)" d="M60 115v29"/><text class="md-bold" x="74" y="137">yes</text>
+  <path class="md-flow" marker-end="url(#status-tip)" d="M60 213v29"/><text class="md-bold" x="74" y="235">yes</text>
+  <path class="md-flow" marker-end="url(#status-tip)" d="M60 311v29"/><text class="md-bold" x="74" y="333">no</text>
+
+  <!-- The answers -->
+  <path class="md-flow" marker-end="url(#status-tip)" d="M352 74h78"/><text class="md-bold md-mid" x="388" y="66">no</text>
+  <rect class="md-coral" x="440" y="62" width="62" height="24" rx="12"/><text class="md-code md-coral md-mid" x="471" y="79">error</text>
+  <rect class="md-coral" x="556" y="62" width="62" height="24" rx="12"/><text class="md-code md-coral md-mid" x="587" y="79">error</text>
+  <text class="md-note" x="440" y="107">The message says what is wrong</text>
+
+  <path class="md-flow" marker-end="url(#status-tip)" d="M352 172h78"/><text class="md-bold md-mid" x="388" y="164">no</text>
+  <rect class="md-green" x="440" y="160" width="79" height="24" rx="12"/><text class="md-code md-green md-mid" x="479.5" y="177">created</text>
+  <rect class="md-blue" x="556" y="160" width="122" height="24" rx="12"/><text class="md-code md-blue md-mid" x="617" y="177">would_create</text>
+  <text class="md-note" x="440" y="205">or <tspan class="md-code md-grey">skipped</tspan>, if you set</text>
+  <text class="md-code md-grey" x="440" y="224">create_if_missing = FALSE</text>
+
+  <path class="md-flow" marker-end="url(#status-tip)" d="M352 270h78"/><text class="md-bold md-mid" x="388" y="262">yes</text>
+  <rect class="md-grey" x="440" y="258" width="96" height="24" rx="12"/><text class="md-code md-grey md-mid" x="488" y="275">unchanged</text>
+  <rect class="md-grey" x="556" y="258" width="96" height="24" rx="12"/><text class="md-code md-grey md-mid" x="604" y="275">unchanged</text>
+  <text class="md-note" x="440" y="303">No commit, so it is safe to run again</text>
+
+  <path class="md-flow" marker-end="url(#status-tip)" d="M352 377h78"/>
+  <rect class="md-green" x="440" y="365" width="79" height="24" rx="12"/><text class="md-code md-green md-mid" x="479.5" y="382">updated</text>
+  <rect class="md-blue" x="556" y="365" width="122" height="24" rx="12"/><text class="md-code md-blue md-mid" x="617" y="382">would_update</text>
+
+  <!-- What can still go wrong -->
+  <path class="md-flow" style="stroke:var(--line)" d="M24 432h672"/>
+  <rect class="md-coral" x="28" y="452" width="62" height="24" rx="12"/><text class="md-code md-coral md-mid" x="59" y="469">error</text>
+  <text x="104" y="469">also covers a commit that GitHub refuses, for example when the</text>
+  <text x="104" y="490">repository is archived. A dry run only reads, so it can't tell in advance.</text>
+</svg>

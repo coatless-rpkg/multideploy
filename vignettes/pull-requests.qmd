@@ -1,0 +1,206 @@
+---
+title: "Open pull requests"
+description: >
+  What pr_create() does in each repository, how to run it again, and what to
+  do about errors.
+vignette: >
+  %\VignetteIndexEntry{Open pull requests}
+  %\VignetteEngine{quarto::html}
+  %\VignetteEncoding{UTF-8}
+knitr:
+  opts_chunk:
+    collapse: true
+    comment: "#>"
+---
+
+```{r}
+#| label: setup
+#| include: false
+work <- tempfile("multideploy-")
+dir.create(work)
+knitr::opts_knit$set(root.dir = work)
+options(cli.width = 76, width = 76)
+# Nothing here reaches GitHub. This keeps gh from looking up your real token.
+Sys.setenv(GITHUB_PAT = paste0("ghp_", strrep("0", 36)))
+source(system.file("fake-github.R", package = "multideploy"))
+use_fake_github()
+example_templates(file.path(work, "templates"))
+```
+
+`pr_create()` puts the same change up for review in many repositories. In each
+one it makes a branch, commits the files that differ, and opens a pull request:
+
+::: {.diagram style="overflow-x: auto; margin: 1.5rem 0;"}
+```{=html}
+{{< include ../man/figures/diagram-pull-request.svg >}}
+```
+:::
+
+## The first run
+
+Choose the repositories, map the files, and look before you leap. A dry run needs
+no title or body:
+
+```{r}
+#| label: dry-run
+library(multideploy)
+
+targets <- repos("my-org", filter_regex = "^api-")
+mapping <- file_mapping(
+  "templates/workflows/ci.yml" = ".github/workflows/ci.yml",
+  "templates/.lintr" = ".lintr"
+)
+
+pr_create(targets, "update-ci", file_mapping = mapping, dry_run = TRUE)
+```
+
+`api-cart` already has both files, so it is left alone: no branch, no pull
+request. Now open the others:
+
+```{r}
+#| label: first-run
+results <- pr_create(
+  repos = targets,
+  branch_name = "update-ci",
+  title = "Use the shared CI workflow and linter settings",
+  body = "Brings this repository in line with our other APIs.",
+  file_mapping = mapping
+)
+```
+
+A dry run only reads, so it couldn't know that GitHub would turn down
+`api-legacy`. When one of the files is refused, that repository gets no pull
+request and its row says which file and why.
+
+A branch called `update-ci` that is there already gets the files too. Its other
+commits then become part of the pull request, so the message tells you.
+
+## Running it again
+
+Suppose a reviewer asks for a change to the workflow. Edit your copy, then run the
+same call again:
+
+```{r}
+#| label: second-run
+ci <- readLines("templates/workflows/ci.yml")
+writeLines(sub("make test", "make test lint", ci), "templates/workflows/ci.yml")
+
+results <- pr_create(
+  repos = targets[targets$name != "api-legacy", ],
+  branch_name = "update-ci",
+  title = "Use the shared CI workflow and linter settings",
+  body = "Brings this repository in line with our other APIs.",
+  file_mapping = mapping
+)
+```
+
+The open pull requests each got one more commit. `api-cart` no longer matches,
+so it got a pull request of its own. What happens depends on two things:
+
+|                                   | No open pull request                            | Open pull request                          |
+|-----------------------------------|-------------------------------------------------|--------------------------------------------|
+| **Some files differ**             | Commits them and opens one: `created`           | Adds them to it: `updated`                 |
+| **All files match**               | Nothing to do: `unchanged`                      | Already up to date: `unchanged`            |
+
+Your files always win. If a reviewer edits one of them directly on the branch, the
+next run puts your version back, so make the same change in your copy.
+
+If an earlier run stopped halfway, for example because your connection dropped,
+the next one picks up where it left off. A pull request that someone closed without
+merging stays closed unless you change the files.
+
+Merging a pull request leaves its branch behind, unless GitHub is told to delete
+it. Committing to that branch again can cause conflicts, so `pr_create()` doesn't.
+When there is something new to send, it reports an `error` that asks you to delete
+the branch or to choose another `branch_name`.
+
+## Choosing the base
+
+Every pull request goes into the repository's own default branch, so a mix of
+`main` and `master` is no problem. If they should all go into another branch, such
+as `develop`, set `base_branch`:
+
+```{r}
+#| label: base-branch
+#| eval: false
+pr_create(
+  repos = targets,
+  branch_name = "update-ci",
+  base_branch = "develop",
+  file_mapping = mapping,
+  dry_run = TRUE
+)
+```
+
+With `create_branch = FALSE`, only repositories that already have `branch_name` are
+changed, and the rest are `skipped`.
+
+## When something fails
+
+One repository failing doesn't stop the others. The `message` column holds what
+GitHub said, and some of its answers need explaining:
+
+| GitHub says                        | What it usually means                                                        |
+|------------------------------------|------------------------------------------------------------------------------|
+| Bad credentials (401)              | The token is wrong or has expired.                                           |
+| Not Found (404) for a file that is there | The token may read the repository but not write to it. For `.github/workflows/`, a classic token also needs the `workflow` scope. |
+| Resource not accessible (403)      | A fine-grained token lacks a permission, or doesn't cover this repository.   |
+| Repository was archived (403)      | It is read-only. Leave it out of `repos`.                                    |
+| Secondary rate limit (403 or 429)  | Too many changes in a short time. Wait a few minutes before you run it again. |
+
+Once you have fixed the cause, run the same call again. It skips what is already
+done. To retry only the repositories that failed:
+
+```{r}
+#| label: retry
+#| eval: false
+failed <- results$repository[results$status == "error"]
+retry <- targets[targets$full_name %in% failed, ]
+```
+
+## A script to keep
+
+A rollout you will repeat deserves a script, next to the templates it sends. This
+one updates two groups of repositories, and `dry_run` stays on until you ask for
+the real thing:
+
+```{r}
+#| label: script
+#| eval: false
+library(multideploy)
+
+dry_run <- !"--go" %in% commandArgs(trailingOnly = TRUE)
+
+targets <- rbind(
+  repos("my-org", filter_regex = "^api-"),
+  repos("my-org", filter_regex = "^service-")
+)
+
+mapping <- file_mapping(
+  "templates/.lintr" = ".lintr",
+  "templates/.editorconfig" = ".editorconfig",
+  dir = "templates/workflows",
+  pattern = "\\.ya?ml$",
+  target_prefix = ".github/workflows/"
+)
+
+results <- pr_create(
+  repos = targets,
+  branch_name = "shared-config",
+  title = "Update the shared configuration",
+  body = "Updates the workflows and settings that all of our services share.",
+  file_mapping = mapping,
+  dry_run = dry_run
+)
+
+if (any(results$status == "error")) quit(status = 1)
+```
+
+Run it with `Rscript deploy.R` to see what would change, and with
+`Rscript deploy.R --go` to make it happen. It ends with an error when a repository
+failed, so it also works as a scheduled job.
+
+The branch name stays the same, so a later run adds to a pull request that is
+still open instead of opening a second one. Once it is merged, the branch has to
+go before the next change. Turn on "Automatically delete head branches" in the
+settings of each repository, and GitHub does that for you.
