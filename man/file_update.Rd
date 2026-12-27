@@ -19,7 +19,8 @@ file_update(
 
 \item{path}{Character string specifying the path to the file within the repository}
 
-\item{content}{Character string with the new content of the file}
+\item{content}{Character string with the new content of the file. If you have a
+vector of lines, join them first with \code{paste(lines, collapse = "\\n")}.}
 
 \item{message}{Character string with the commit message}
 
@@ -28,7 +29,8 @@ file_update(
 \item{sha}{Character string with the blob SHA of the file being replaced. Required for updating
 existing files; omit for creating new files. Default is NULL.}
 
-\item{quiet}{Logical; if TRUE, suppresses progress and status messages. Default is FALSE.}
+\item{quiet}{Logical; if TRUE, says nothing on success. Failures are always reported.
+Default is FALSE.}
 }
 \value{
 When successful, returns a \code{list} containing the GitHub API response with details about the commit,
@@ -46,12 +48,12 @@ This function creates a new file or updates an existing file in a GitHub reposit
 For updating existing files, the SHA of the current file must be provided.
 }
 \examples{
-\dontshow{if (interactive()) (if (getRversion() >= "3.4") withAutoprint else force)(\{ # examplesIf}
+\dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 # Create a new file
 result <- file_update(
-  repo = "username/repository", 
-  path = "path/to/new_file.R", 
-  content = "# New R script\n\nprint('Hello world')", 
+  repo = "username/repository",
+  path = "path/to/new_file.R",
+  content = "# New R script\n\nprint('Hello world')",
   message = "Add new script file"
 )
 # Check if operation was successful
@@ -64,9 +66,9 @@ if (!is.null(result)) {
 file_info <- file_content("username/repository", "path/to/existing_file.R")
 if (!is.null(file_info)) {
   result <- file_update(
-    repo = "username/repository", 
-    path = "path/to/existing_file.R", 
-    content = "# Updated content\n\nprint('Hello updated world')", 
+    repo = "username/repository",
+    path = "path/to/existing_file.R",
+    content = "# Updated content\n\nprint('Hello updated world')",
     message = "Update file content",
     sha = file_info$sha
   )

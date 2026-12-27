@@ -17,11 +17,12 @@ repos(
 \item{owner}{Character string specifying the GitHub username or organization name}
 
 \item{type}{Character string specifying the type of repositories to list:
-"all", "owner", "public", "private", or "member". Default is "owner".}
+\code{"all"}, \code{"owner"}, \code{"public"}, \code{"private"}, or \code{"member"}. Default is \code{"owner"}.}
 
-\item{per_page}{Number of repositories to return per page. Default is 100.}
+\item{per_page}{Number of repositories to request at a time, at most 100. Default is 100.}
 
-\item{max_pages}{Maximum number of pages to retrieve. Default is 10.}
+\item{max_pages}{Maximum number of requests to make. Default is 10, which is
+enough for 1,000 repositories. You are told when there may be more.}
 
 \item{filter_regex}{Optional regular expression to filter repositories by name}
 
@@ -38,21 +39,40 @@ Returns a \code{data.frame} of repositories with the following columns:
 }
 }
 \description{
-This function fetches repository information from GitHub for a specified user or organization,
-with options to filter and limit the results.
+Lists the repositories that belong to a GitHub account, one row each. The
+result is what \code{\link[=file_deploy]{file_deploy()}} and \code{\link[=pr_create]{pr_create()}} expect as \code{repos}, and you
+can filter it like any other data frame first.
 }
-\examples{
-\dontshow{if (interactive()) (if (getRversion() >= "3.4") withAutoprint else force)(\{ # examplesIf}
-# Get all repositories owned by a user
-user_repos <- repos("username")
+\section{Which repositories are listed}{
 
-# Get only public repositories for an organization
+
+It depends on whose account it is and on what your token can see.\tabular{llll}{
+   \code{type} \tab An organization \tab Your own account \tab Someone else \cr
+   \code{"owner"} (default) \tab All of its repositories \tab All that you own \tab Public ones \cr
+   \code{"public"} \tab Its public ones \tab Public ones that you own \tab Public ones \cr
+   \code{"private"} \tab Its private ones \tab Private ones that you own \tab None \cr
+   \code{"member"} \tab Those you are a member of \tab Those you collaborate on \tab As GitHub decides \cr
+   \code{"all"} \tab Same as \code{"owner"} \tab Those you own or collaborate on \tab As GitHub decides \cr
+}
+
+
+Private repositories appear only if your token can see them. Repositories
+that belong to your organizations are never part of your own account's list.
+Call \code{repos()} with the organization's name for those.
+}
+
+\examples{
+\dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
+# Get all repositories that belong to an organization
+org_repos <- repos("orgname")
+
+# Get only its public repositories
 org_public_repos <- repos("orgname", type = "public")
 
 # Filter repositories by name pattern
 api_repos <- repos("orgname", filter_regex = "^api-")
 
-# Limit the number of fetched repositories
-limited_repos <- repos("large-org", per_page = 50, max_pages = 2)
+# Look at no more than 100 repositories
+some_repos <- repos("large-org", per_page = 50, max_pages = 2)
 \dontshow{\}) # examplesIf}
 }

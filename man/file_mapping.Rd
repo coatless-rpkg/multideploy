@@ -10,19 +10,24 @@ file_mapping(
   pattern = NULL,
   target_prefix = "",
   preserve_structure = FALSE,
+  hidden = FALSE,
   quiet = FALSE
 )
 }
 \arguments{
 \item{...}{Named arguments where names are local file paths and values are repository paths}
 
-\item{dir}{Character string specifying a directory to search for files. Default is NULL.}
+\item{dir}{Character string specifying a directory to search for files, including
+its subdirectories. Default is NULL.}
 
-\item{pattern}{Character string with a regular expression pattern to match files in dir. Default is NULL.}
+\item{pattern}{Character string with a regular expression that file names in \code{dir} must match.
+Default is NULL (every file).}
 
-\item{target_prefix}{Character string to prefix to all target paths. Default is "".}
+\item{target_prefix}{Character string to put in front of the target path of files from \code{dir}. Default is "".}
 
 \item{preserve_structure}{Logical indicating whether to preserve directory structure in target. Default is FALSE.}
+
+\item{hidden}{Logical indicating whether to include hidden files from \code{dir}. Default is FALSE.}
 
 \item{quiet}{Logical; if TRUE, suppresses information messages. Default is FALSE.}
 }
@@ -35,15 +40,35 @@ Returns an object of class \code{"file_mapping"} (which is just a marked up \cod
 }
 }
 \description{
-This function builds a mapping between local files and their target paths in repositories,
-supporting both individual file mapping and bulk directory processing.
+A file mapping says which local file goes to which path in each repository.
+Name the files one by one, point at a directory, or do both. Pass the result
+to \code{\link[=pr_create]{pr_create()}}.
 }
-\details{
-The \code{dir} argument requires a valid directory path currently on the local filesystem.
-This directory is scanned for files matching the \code{pattern} regular expression,
-and each file is mapped to a target path in repositories. If the directory is
-not found, an error is thrown.
+\section{Mapping a directory}{
+
+
+Every file under \code{dir} gets a target path made from three parts:
+\enumerate{
+\item \code{target_prefix}, exactly as you wrote it. End it with a slash to make it a
+folder: \code{".github/workflows/"}.
+\item The file's folders below \code{dir}, if \code{preserve_structure = TRUE}.
+\item The file's name.
 }
+
+Without \code{preserve_structure}, two files with the same name in different
+folders end up on the same path. You are told when that happens, and
+\code{\link[=pr_create]{pr_create()}} will not accept the mapping.
+
+Hidden files, those with a dot at the start of their name or folder, are left
+out unless \code{hidden = TRUE}. That keeps files like \code{.Renviron} from being
+deployed by accident, but it also leaves out \code{.lintr} or \verb{.github/}, so you are
+told how many there were. The contents of \verb{.git/} and \code{.DS_Store} files are
+never included.
+
+If you also name a file from \code{dir} yourself, your target path is the one that
+counts.
+}
+
 \examples{
 # Map individual files with explicit source-to-target paths
 mapping <- file_mapping(
@@ -51,25 +76,27 @@ mapping <- file_mapping(
   "local/path/lint.R" = ".lintr"
 )
 
-# Automatically map all R files from a directory to backup/R2/
-workflow_mapping <- file_mapping(
-  dir = system.file(package = "multideploy"),
-  pattern = "\\\\.R$",
-  target_prefix = "backup/R2/"
+# A small directory of templates to map
+templates <- file.path(tempdir(), "templates")
+dir.create(file.path(templates, "R"), recursive = TRUE)
+file.create(file.path(templates, c("check.yml", "R/utils.R")))
+
+# Send every YAML file to the workflows folder
+file_mapping(
+  dir = templates,
+  pattern = "\\\\.ya?ml$",
+  target_prefix = ".github/workflows/"
 )
 
-# Preserve directory structure when mapping files
-template_mapping <- file_mapping(
-  dir = system.file(package = "multideploy"),
-  preserve_structure = TRUE
-)
+# Mirror the directory, folders included
+file_mapping(dir = templates, preserve_structure = TRUE)
 
-# Combine explicit mappings with directory-based mappings
-combined_mapping <- file_mapping(
-  "specific/file.R" = "R/functions.R",
-  dir = system.file(package = "multideploy"),
-  target_prefix = ".github/"
-)
+# Mirror it, but choose the path of one file yourself
+mapping <- list("tools/utils.R")
+names(mapping) <- file.path(templates, "R/utils.R")
+do.call(file_mapping, c(mapping, dir = templates, preserve_structure = TRUE))
+
+unlink(templates, recursive = TRUE)
 }
 \seealso{
 \code{\link[=print.file_mapping]{print.file_mapping()}} to display the mapping in a formatted way.

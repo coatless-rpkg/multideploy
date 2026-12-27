@@ -21,14 +21,14 @@ This method provides a formatted summary of file deployment results,
 showing counts by status and details for any errors encountered.
 }
 \examples{
-\dontshow{if (interactive()) (if (getRversion() >= "3.4") withAutoprint else force)(\{ # examplesIf}
+\dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 # Get list of repositories
 repositories <- repos("my-organization")
 
 # Deploy files
 results <- file_deploy("local/file.R", "remote/file.R", repositories)
 
-# Explicitly print the summary
+# Print the summary again
 print(results)
 \dontshow{\}) # examplesIf}
 }

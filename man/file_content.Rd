@@ -4,7 +4,7 @@
 \alias{file_content}
 \title{Retrieve the content of a file from a GitHub repository}
 \usage{
-file_content(repo, path, ref = NULL)
+file_content(repo, path, ref = NULL, quiet = FALSE)
 }
 \arguments{
 \item{repo}{Character string specifying the full name of the repository (format: "owner/repo")}
@@ -12,6 +12,8 @@ file_content(repo, path, ref = NULL)
 \item{path}{Character string specifying the path to the file within the repository}
 
 \item{ref}{Character string specifying the branch name, tag, or commit SHA. Default is NULL (uses default branch).}
+
+\item{quiet}{Logical; if TRUE, says nothing when the file cannot be retrieved. Default is FALSE.}
 }
 \value{
 When successful, returns a \code{list} with two elements:
@@ -21,14 +23,16 @@ When successful, returns a \code{list} with two elements:
 \item{sha}{Character string with the file's blob SHA for use in update operations}
 }
 
-When the file cannot be retrieved (e.g., does not exist or no access), returns \code{NULL}.
+When the file cannot be retrieved, returns \code{NULL}. That covers files that do
+not exist, files you have no access to, and binary files, which have no text
+to return.
 }
 \description{
 This function fetches a file from a GitHub repository and returns its content and SHA.
-If the file cannot be retrieved, it returns NULL and optionally displays a warning message.
+If the file cannot be retrieved, it returns NULL and says why.
 }
 \examples{
-\dontshow{if (interactive()) (if (getRversion() >= "3.4") withAutoprint else force)(\{ # examplesIf}
+\dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 # Get content from default branch
 file_info <- file_content("username/repository", "path/to/file.R")
 if (!is.null(file_info)) {
@@ -40,7 +44,7 @@ if (!is.null(file_info)) {
 # Get content from specific branch
 file_info <- file_content("username/repository", "path/to/file.R", ref = "develop")
 
-# Suppress warnings
-file_info <- file_content("username/repository", "path/to/file.R")
+# Return NULL without a message when the file isn't there
+file_info <- file_content("username/repository", "path/to/file.R", quiet = TRUE)
 \dontshow{\}) # examplesIf}
 }

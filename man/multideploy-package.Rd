@@ -4,10 +4,22 @@
 \name{multideploy-package}
 \alias{multideploy}
 \alias{multideploy-package}
-\title{This package provides functions to deploy file changes across
-multiple GitHub repositories using the gh package.}
+\title{multideploy: Deploy File Changes Across Multiple 'GitHub' Repositories}
 \description{
 Deploy file changes across multiple 'GitHub' repositories using the 'GitHub' 'Web API' \url{https://docs.github.com/en/rest}. Allows synchronizing common files, Continuous Integration ('CI') workflows, or configurations across many repositories with a single command.
+}
+\details{
+Most rollouts take three steps:
+\enumerate{
+\item List the repositories with \code{\link[=repos]{repos()}}, then filter them like any other data frame.
+\item Say which local file goes where with \code{\link[=file_mapping]{file_mapping()}}.
+\item Open a pull request in each repository with \code{\link[=pr_create]{pr_create()}}. To commit a
+single file straight to a branch instead, use \code{\link[=file_deploy]{file_deploy()}}.
+}
+
+Both of the last two take \code{dry_run = TRUE} to show what they would do first.
+To read or write one file in one repository, use \code{\link[=file_content]{file_content()}} and
+\code{\link[=file_update]{file_update()}}.
 }
 \seealso{
 Useful links:
@@ -20,6 +32,11 @@ Useful links:
 }
 \author{
 \strong{Maintainer}: James Joseph Balamuta \email{james.balamuta@gmail.com} (\href{https://orcid.org/0000-0003-2826-8458}{ORCID})
+
+Authors:
+\itemize{
+  \item James Joseph Balamuta \email{james.balamuta@gmail.com} (\href{https://orcid.org/0000-0003-2826-8458}{ORCID})
+}
 
 }
 \keyword{internal}

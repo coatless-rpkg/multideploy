@@ -20,8 +20,8 @@ chained operations.
 Displays a formatted representation of the mapping to the console, including:
 \itemize{
 \item Total count of mapped files
-\item Visual indicators showing which local files exist (checkmark) or are missing (x)
 \item Source-to-target mapping for each file (limited by \code{max_files})
+\item A tick for each local file that exists and a cross for each that is missing
 }
 }
 \description{
@@ -32,11 +32,11 @@ local files and their target repository paths with visual indicators for file ex
 # Create and display a mapping
 mapping <- file_mapping(
   "R/functions.R" = "R/utils.R",
-  dir = system.file(package = "multideploy")
+  "ci.yml" = ".github/workflows/ci.yml",
+  quiet = TRUE
 )
-# The mapping is automatically printed when not assigned
+print(mapping)
 
 # Control how many files are displayed
-mapping <- file_mapping(dir = system.file(package = "multideploy"))
-print(mapping, max_files = 5)  # Show only first 5 mappings
+print(mapping, max_files = 1)
 }

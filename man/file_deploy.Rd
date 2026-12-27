@@ -16,24 +16,28 @@ file_deploy(
 )
 }
 \arguments{
-\item{source_file}{Character string specifying the local file path to deploy}
+\item{source_file}{Character string specifying the local file path to deploy.
+Any kind of file works, and it arrives byte for byte.}
 
-\item{target_path}{Character string specifying the path in the repositories where the file should be placed}
+\item{target_path}{Character string specifying the path in the repositories where the file should be placed,
+including its name}
 
 \item{repos}{Data frame of repositories as returned by \code{repos()} function, with at least a \code{full_name} column}
 
 \item{commit_message}{Character string with the commit message. Default automatically generates a message.}
 
-\item{branch}{Character string specifying the branch name. Default is NULL (uses default branch).}
+\item{branch}{Character string specifying the branch name, which must exist already.
+Default is NULL (uses default branch).}
 
 \item{create_if_missing}{Logical indicating whether to create the file if it doesn't exist. Default is TRUE.}
 
-\item{dry_run}{Logical indicating whether to only simulate the changes without making actual commits. Default is FALSE.}
+\item{dry_run}{Logical indicating whether to only simulate the changes without making actual commits.
+A dry run reads from GitHub but can't tell whether you are allowed to write. Default is FALSE.}
 
 \item{quiet}{Logical; if TRUE, suppresses progress and status messages. Default is FALSE.}
 }
 \value{
-Returns a \code{data.frame} with class \code{"file_deploy_result"} containing the following columns:
+Invisibly returns a \code{data.frame} with class \code{"file_deploy_result"} containing the following columns:
 
 \describe{
 \item{repository}{Character, the full repository name (owner/repo)}
@@ -43,13 +47,27 @@ Returns a \code{data.frame} with class \code{"file_deploy_result"} containing th
 }
 }
 \description{
-This function deploys a local file to multiple GitHub repositories. It can create new files
-or update existing ones, and provides detailed status reporting for each operation.
+Commits one local file to the same path in many repositories, straight to a
+branch. Only repositories where the file is missing or different get a
+commit, so it is safe to run the same call again. To put the change up for
+review instead, use \code{\link[=pr_create]{pr_create()}}.
+}
+\details{
+Repositories are handled one at a time. If GitHub refuses the change in one of
+them, its row in the result says why and the others go ahead.
 }
 \examples{
-\dontshow{if (interactive()) (if (getRversion() >= "3.4") withAutoprint else force)(\{ # examplesIf}
+\dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 # Get list of repositories
 repositories <- repos("my-organization")
+
+# See what would change
+file_deploy(
+  source_file = "local/path/to/workflow.yml",
+  target_path = ".github/workflows/ci.yml",
+  repos = repositories,
+  dry_run = TRUE
+)
 
 # Deploy a workflow file to all repositories
 results <- file_deploy(

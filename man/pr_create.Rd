@@ -18,42 +18,76 @@ pr_create(
 }
 \arguments{
 \item{repos}{Data frame of repositories as returned by \code{repos()}, with at least
-columns for \code{full_name} and \code{default_branch}}
+columns for \code{full_name} and \code{default_branch}. The latter isn't needed when
+you set \code{base_branch}.}
 
-\item{branch_name}{Character string with the name of the branch to create for the changes}
+\item{branch_name}{Character string with the name of the branch to create for the changes.
+If the branch is there already, its commits become part of the pull request. It can't
+be the branch that the pull request merges into, or a repository's default branch.}
 
-\item{base_branch}{Character string with the name of the base branch. Default is NULL (uses default branch).}
+\item{base_branch}{Character string with the name of the base branch. Default is NULL
+(uses each repository's own default branch).}
 
-\item{title}{Character string with the PR title}
+\item{title}{Character string with the PR title. Not needed for a dry run.}
 
-\item{body}{Character string with the PR description}
+\item{body}{Character string with the PR description, or NULL for none. Not needed for a dry run.}
 
 \item{create_branch}{Logical indicating whether to create the branch if it doesn't exist. Default is TRUE.}
 
 \item{file_mapping}{List mapping local file paths to repository paths, as created by \code{file_mapping()}}
 
-\item{dry_run}{Logical indicating whether to only simulate the changes. Default is FALSE.}
+\item{dry_run}{Logical indicating whether to only simulate the changes. A dry run
+reads from GitHub but can't tell whether you are allowed to write. Default is FALSE.}
 
 \item{quiet}{Logical; if TRUE, suppresses progress and status messages. Default is FALSE.}
 }
 \value{
-Returns a \code{data.frame} with class \code{"pr_create_result"} containing the following columns:
+Invisibly returns a \code{data.frame} with class \code{"pr_create_result"} containing the following columns:
 
 \describe{
 \item{repository}{Character, the full repository name (owner/repo)}
-\item{pr_url}{Character, the URL of the created pull request, or NA if no PR was created}
-\item{status}{Character, indicating the operation result: "created", "would_create",
-"skipped", or "error"}
+\item{pr_url}{Character, the URL of the pull request that the message is about, or NA
+if there is none}
+\item{status}{Character, indicating the operation result: "created", "updated", "unchanged",
+"skipped", "error", "would_create", or "would_update"}
 \item{message}{Character, a description of the action taken or error encountered}
 }
 }
 \description{
-This function creates pull requests across multiple GitHub repositories, applying
-the same set of file changes to each repository. It can create new branches as needed,
-add or update files, and then open pull requests.
+Applies the same set of files to many repositories and puts the change up for
+review in each: it creates a branch, commits the files that differ, and opens
+a pull request. To commit straight to a branch instead, use \code{\link[=file_deploy]{file_deploy()}}.
 }
+\section{Running it again}{
+
+
+It is safe to repeat a call, for example after some repositories failed or
+after you edited a file. In each repository \code{pr_create()} compares your files
+with what is there and does only what is left to do:\tabular{llll}{
+   Files differ \tab Pull request open \tab What happens \tab Status \cr
+   Yes \tab No \tab Commits the files to the branch and opens one \tab \code{"created"} \cr
+   Yes \tab Yes \tab Commits the files to the branch it already has \tab \code{"updated"} \cr
+   No \tab Yes \tab Nothing \tab \code{"unchanged"} \cr
+   No \tab No \tab Nothing \tab \code{"unchanged"} \cr
+}
+
+
+Your local files always win. If someone edits one of them on the branch, the
+next run puts your version back.
+
+If GitHub refuses one of the files, the status is \code{"error"} and no pull request
+is opened. The files before it stay on the branch, and the next run continues
+from there. A pull request that was closed without merging is not opened
+again, unless you change the files or its branch is gone.
+
+A merged pull request leaves its branch behind, unless the repository is set to
+delete such branches. \code{pr_create()} won't add to one, since that can lead to
+conflicts, and reports an \code{"error"} when there is something new to send. Delete
+the branch, or use a new \code{branch_name} for each new piece of work.
+}
+
 \examples{
-\dontshow{if (interactive()) (if (getRversion() >= "3.4") withAutoprint else force)(\{ # examplesIf}
+\dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 # Get repositories and create file mapping
 repositories <- repos("my-organization")
 mapping <- file_mapping(
@@ -61,31 +95,29 @@ mapping <- file_mapping(
   "local/path/file2.R" = "R/utils.R"
 )
 
-# Create pull requests in all repositories
-results <- pr_create(
-  repos = repositories, 
-  branch_name = "feature-branch", 
-  title = "Update CI workflow", 
-  body = "Standardizing CI workflow across repositories", 
-  file_mapping = mapping
-)
-
 # Simulate without making actual changes
-dry_run_results <- pr_create(
-  repos = repositories, 
-  branch_name = "feature-branch", 
-  title = "Update documentation", 
-  body = "Updating documentation with new examples", 
+pr_create(
+  repos = repositories,
+  branch_name = "feature-branch",
   file_mapping = mapping,
   dry_run = TRUE
 )
 
+# Create pull requests in all repositories
+results <- pr_create(
+  repos = repositories,
+  branch_name = "feature-branch",
+  title = "Update CI workflow",
+  body = "Standardizing CI workflow across repositories",
+  file_mapping = mapping
+)
+
 # Only create PRs in repositories where the branch already exists
 existing_branch_results <- pr_create(
-  repos = repositories, 
-  branch_name = "existing-branch", 
-  title = "Fix existing branch", 
-  body = "Apply fixes to existing branch", 
+  repos = repositories,
+  branch_name = "existing-branch",
+  title = "Fix existing branch",
+  body = "Apply fixes to existing branch",
   file_mapping = mapping,
   create_branch = FALSE
 )

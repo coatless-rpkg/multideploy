@@ -7,9 +7,10 @@
 orgs(per_page = 100, max_pages = 5, quiet = FALSE)
 }
 \arguments{
-\item{per_page}{Number of organizations to return per page. Default is 100.}
+\item{per_page}{Number of organizations to request at a time, at most 100. Default is 100.}
 
-\item{max_pages}{Maximum number of pages to retrieve. Default is 5.}
+\item{max_pages}{Maximum number of requests to make. Default is 5. You are
+told when there may be more.}
 
 \item{quiet}{Logical; if TRUE, suppresses progress and status messages. Default is FALSE.}
 }
@@ -24,11 +25,13 @@ Returns a \code{data.frame} of organizations with the following columns:
 The \code{data.frame} is ordered as returned by the GitHub API (typically alphabetically).
 }
 \description{
-This function retrieves all organizations associated with the currently authenticated
-GitHub user, with options to control pagination.
+Lists the organizations that you belong to, as far as your token can see them.
+A classic token needs the \code{read:org} or \code{user} scope for this. GitHub doesn't
+tell fine-grained tokens which organizations you belong to, so with one of
+those the list is empty. \code{\link[=repos]{repos()}} works with either, given a name.
 }
 \examples{
-\dontshow{if (interactive()) (if (getRversion() >= "3.4") withAutoprint else force)(\{ # examplesIf}
+\dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 # Get all organizations for the authenticated user
 my_orgs <- orgs()
 

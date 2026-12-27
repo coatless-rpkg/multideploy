@@ -1,31 +1,50 @@
 #' Create a file mapping for multi-repository deployment
 #'
-#' This function builds a mapping between local files and their target paths in repositories,
-#' supporting both individual file mapping and bulk directory processing.
+#' A file mapping says which local file goes to which path in each repository.
+#' Name the files one by one, point at a directory, or do both. Pass the result
+#' to [pr_create()].
+#'
+#' @section Mapping a directory:
+#'
+#' Every file under `dir` gets a target path made from three parts:
+#'
+#' 1. `target_prefix`, exactly as you wrote it. End it with a slash to make it a
+#'    folder: `".github/workflows/"`.
+#' 2. The file's folders below `dir`, if `preserve_structure = TRUE`.
+#' 3. The file's name.
+#'
+#' Without `preserve_structure`, two files with the same name in different
+#' folders end up on the same path. You are told when that happens, and
+#' [pr_create()] will not accept the mapping.
+#'
+#' Hidden files, those with a dot at the start of their name or folder, are left
+#' out unless `hidden = TRUE`. That keeps files like `.Renviron` from being
+#' deployed by accident, but it also leaves out `.lintr` or `.github/`, so you are
+#' told how many there were. The contents of `.git/` and `.DS_Store` files are
+#' never included.
+#'
+#' If you also name a file from `dir` yourself, your target path is the one that
+#' counts.
 #'
 #' @param ... Named arguments where names are local file paths and values are repository paths
-#' @param dir Character string specifying a directory to search for files. Default is NULL.
-#' @param pattern Character string with a regular expression pattern to match files in dir. Default is NULL.
-#' @param target_prefix Character string to prefix to all target paths. Default is "".
+#' @param dir Character string specifying a directory to search for files, including
+#'   its subdirectories. Default is NULL.
+#' @param pattern Character string with a regular expression that file names in `dir` must match.
+#'   Default is NULL (every file).
+#' @param target_prefix Character string to put in front of the target path of files from `dir`. Default is "".
 #' @param preserve_structure Logical indicating whether to preserve directory structure in target. Default is FALSE.
+#' @param hidden Logical indicating whether to include hidden files from `dir`. Default is FALSE.
 #' @param quiet Logical; if TRUE, suppresses information messages. Default is FALSE.
 #'
-#' @return 
+#' @return
 #' Returns an object of class `"file_mapping"` (which is just a marked up `"list"`) containing:
-#' 
+#'
 #' - A named list where each entry maps a local file path (name) to a target repository path (value)
 #' - Each key is the full path to a local file
 #' - Each value is the corresponding path where the file should be placed in repositories
 #'
 #' @seealso [`print.file_mapping()`] to display the mapping in a formatted way.
-#' 
-#' @details
-#' The `dir` argument requires a valid directory path currently on the local filesystem.
-#' This directory is scanned for files matching the `pattern` regular expression,
-#' and each file is mapped to a target path in repositories. If the directory is
-#' not found, an error is thrown.
-#' 
-#' 
+#'
 #' @export
 #'
 #' @examples
@@ -35,71 +54,96 @@
 #'   "local/path/lint.R" = ".lintr"
 #' )
 #'
-#' # Automatically map all R files from a directory to backup/R2/
-#' workflow_mapping <- file_mapping(
-#'   dir = system.file(package = "multideploy"),
-#'   pattern = "\\.R$",
-#'   target_prefix = "backup/R2/"
+#' # A small directory of templates to map
+#' templates <- file.path(tempdir(), "templates")
+#' dir.create(file.path(templates, "R"), recursive = TRUE)
+#' file.create(file.path(templates, c("check.yml", "R/utils.R")))
+#'
+#' # Send every YAML file to the workflows folder
+#' file_mapping(
+#'   dir = templates,
+#'   pattern = "\\.ya?ml$",
+#'   target_prefix = ".github/workflows/"
 #' )
 #'
-#' # Preserve directory structure when mapping files
-#' template_mapping <- file_mapping(
-#'   dir = system.file(package = "multideploy"),
-#'   preserve_structure = TRUE
-#' )
+#' # Mirror the directory, folders included
+#' file_mapping(dir = templates, preserve_structure = TRUE)
 #'
-#' # Combine explicit mappings with directory-based mappings
-#' combined_mapping <- file_mapping(
-#'   "specific/file.R" = "R/functions.R",
-#'   dir = system.file(package = "multideploy"),
-#'   target_prefix = ".github/"
-#' )
-file_mapping <- function(..., dir = NULL, pattern = NULL, 
-                         target_prefix = "", preserve_structure = FALSE, quiet = FALSE) {
+#' # Mirror it, but choose the path of one file yourself
+#' mapping <- list("tools/utils.R")
+#' names(mapping) <- file.path(templates, "R/utils.R")
+#' do.call(file_mapping, c(mapping, dir = templates, preserve_structure = TRUE))
+#'
+#' unlink(templates, recursive = TRUE)
+file_mapping <- function(..., dir = NULL, pattern = NULL,
+                         target_prefix = "", preserve_structure = FALSE,
+                         hidden = FALSE, quiet = FALSE) {
   mapping <- list(...)
-  
-  # Process files from directory if specified
+  if (length(mapping) > 0 && !is_mapping(mapping)) {
+    cli::cli_abort(c(
+      "Every file in {.arg ...} must be named.",
+      i = "For example, {.code file_mapping(\"local/ci.yml\" = \".github/workflows/ci.yml\")}."
+    ))
+  }
+
   if (!is.null(dir)) {
     if (!dir.exists(dir)) {
       cli::cli_abort("Directory does not exist: {.file {dir}}")
     }
-    
-    # Get all files in directory
-    files <- list.files(dir, pattern = pattern, recursive = TRUE, full.names = TRUE)
-    
-    if (length(files) == 0) {
-      cli::cli_alert_warning("No files found in directory {.file {dir}}")
-      return(mapping)
-    }
-    
-    for (file in files) {
-      if (preserve_structure) {
-        # Preserve directory structure
-        rel_path <- sub(paste0("^", dir, "/"), "", file)
-        mapping[[file]] <- paste0(target_prefix, rel_path)
-      } else {
-        # Flatten structure
-        file_name <- basename(file)
-        mapping[[file]] <- paste0(target_prefix, file_name)
+    paths <- files_in(dir, pattern, hidden)
+    kept <- if (preserve_structure) paths else basename(paths)
+    from_dir <- lapply(kept, function(path) paste0(target_prefix, path))
+    names(from_dir) <- file.path(sub("/+$", "", dir), paths)
+
+    named <- full_path(as.character(names(mapping)))
+    is_named <- function(paths) full_path(file.path(dir, paths)) %in% named
+    mapping <- c(mapping, from_dir[!is_named(paths)])
+
+    if (!quiet) {
+      every <- files_in(dir, pattern, hidden = TRUE)
+      left_out <- sum(!every %in% paths & !is_named(every))
+      if (left_out > 0) {
+        cli::cli_alert_info(
+          "Left out {left_out} hidden file{?s}. To include {?it/them}, use {.code hidden = TRUE}."
+        )
+      }
+      if (length(paths) == 0) {
+        cli::cli_alert_warning("No files found in directory {.file {dir}}")
       }
     }
   }
-  
-  # Validate mapping
-  for (local_file in names(mapping)) {
-    if (!file.exists(local_file)) {
-      cli::cli_alert_warning("Local file does not exist: {.file {local_file}}")
+
+  if (!quiet) {
+    sources <- as.character(names(mapping))
+    for (source in sources[!file.exists(sources)]) {
+      cli::cli_alert_warning("Local file does not exist: {.file {source}}")
     }
+    shared <- repeated(unlist(mapping))
+    if (length(shared) > 0) {
+      cli::cli_alert_warning("More than one file would land on the same path: {.file {shared}}")
+      if (!is.null(dir) && !preserve_structure) {
+        cli::cli_alert_info("To keep their folders, use {.code preserve_structure = TRUE}")
+      }
+    }
+    cli::cli_alert_info("Created file mapping with {length(mapping)} file{?s}")
   }
 
-  cli::cli_alert_info("Created file mapping with {length(mapping)} files")
-  
-  # Assign class to enable S3 method dispatch
   class(mapping) <- c("file_mapping", "list")
-  
-  return(mapping)
+  mapping
 }
 
+# Paths relative to `dir`. What git and macOS keep there is never worth deploying.
+# In a submodule, `.git` is a file rather than a folder.
+files_in <- function(dir, pattern, hidden) {
+  paths <- list.files(dir, pattern = pattern, recursive = TRUE, all.files = hidden)
+  paths[!grepl("(^|/)([.]git(/|$)|[.]DS_Store$)", paths)]
+}
+
+# One way to write each path, so that "./a/b" and "a/b" are the same file. Only
+# folders are resolved, because a link to a file can go to a place of its own.
+full_path <- function(x) {
+  file.path(normalizePath(dirname(x), mustWork = FALSE), basename(x))
+}
 
 #' Print method for file_mapping objects
 #'
@@ -110,15 +154,15 @@ file_mapping <- function(..., dir = NULL, pattern = NULL,
 #' @param max_files Maximum number of files to display. Default is 20.
 #' @param ... Additional arguments passed to other print methods (not used)
 #'
-#' @return 
+#' @return
 #' Invisibly returns the original `file_mapping` object unchanged, allowing for
-#' chained operations. 
-#' 
+#' chained operations.
+#'
 #' Displays a formatted representation of the mapping to the console, including:
-#' 
+#'
 #' - Total count of mapped files
-#' - Visual indicators showing which local files exist (checkmark) or are missing (x)
 #' - Source-to-target mapping for each file (limited by `max_files`)
+#' - A tick for each local file that exists and a cross for each that is missing
 #'
 #' @export
 #'
@@ -126,66 +170,29 @@ file_mapping <- function(..., dir = NULL, pattern = NULL,
 #' # Create and display a mapping
 #' mapping <- file_mapping(
 #'   "R/functions.R" = "R/utils.R",
-#'   dir = system.file(package = "multideploy")
+#'   "ci.yml" = ".github/workflows/ci.yml",
+#'   quiet = TRUE
 #' )
-#' # The mapping is automatically printed when not assigned
+#' print(mapping)
 #'
 #' # Control how many files are displayed
-#' mapping <- file_mapping(dir = system.file(package = "multideploy"))
-#' print(mapping, max_files = 5)  # Show only first 5 mappings
+#' print(mapping, max_files = 1)
 print.file_mapping <- function(x, max_files = 20, ...) {
-  n_files <- length(x)
-  
-  # Print header
   cli::cli_h2("File Mapping")
-  cli::cli_text("{n_files} file{?s} mapped for deployment")
-  
-  # Print each mapping entry
-  if (n_files > 0) {
-    display_count <- min(n_files, max_files)
-    
-    # Add newline before the list
-    cli::cli_text("")
-    
-    # Create a bullet list of mappings
-    cli::cli_ul()
-    
-    for (i in seq_len(display_count)) {
-      local_file <- names(x)[i]
-      repo_path <- x[[i]]
-      
-      # Check if local file exists
-      file_exists <- file.exists(local_file)
-      
-      # Use different styling based on file existence
-      if (file_exists) {
-        status <- cli::col_green(cli::symbol$tick)
-      } else {
-        status <- cli::col_red(cli::symbol$cross)
-      }
-      
-      # Use bullets for each mapping with existence indicator
-      cli::cli_li("{status} {.file {local_file}} {cli::symbol$arrow_right} {.path {repo_path}}")
-    }
-    
-    # End bullet list
-    cli::cli_end()
-    
-    # Add newline after the list
-    cli::cli_text("")
-    
-    # Add note explaining symbols at the end
-    cli::cli_text("Note: {cli::col_green(cli::symbol$tick)} indicates file exists, {cli::col_red(cli::symbol$cross)} indicates file not found")
-    
-    # If we didn't show all files, indicate how many more there are
-    if (n_files > max_files) {
-      remaining <- n_files - max_files
-      cli::cli_alert_info("... and {remaining} more file{?s} not shown")
-    }
-  } else {
+  if (length(x) == 0) {
     cli::cli_alert_warning("No files in mapping")
+    return(invisible(x))
   }
-  
-  # Return invisibly
+
+  cli::cli_text("{length(x)} file{?s} mapped for deployment")
+  for (i in seq_len(min(length(x), max_files))) {
+    source <- names(x)[i]
+    found <- file.exists(source)
+    show <- if (found) cli::cli_alert_success else cli::cli_alert_danger
+    show("{.file {source}} {cli::symbol$arrow_right} {.path {x[[i]]}}{if (!found) ' (local file not found)'}")
+  }
+  if (length(x) > max_files) {
+    cli::cli_alert_info("... and {length(x) - max_files} more file{?s} not shown")
+  }
   invisible(x)
 }

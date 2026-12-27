@@ -16,17 +16,17 @@ Invisibly returns the original input data frame (x) unchanged, allowing for
 chained operations. The function's primary purpose is displaying a formatted
 summary to the console, including:
 \itemize{
-\item Counts of PRs by status (created, would_create, skipped, error)
-\item List of successfully created PRs with clickable URLs
+\item Counts of repositories by status
+\item The pull requests, with clickable URLs
 \item Details about any errors encountered during the process
 }
 }
 \description{
 This method provides a formatted summary of pull request creation results,
-showing counts by status and details for created PRs and any errors encountered.
+showing counts by status, the pull requests, and any errors encountered.
 }
 \examples{
-\dontshow{if (interactive()) (if (getRversion() >= "3.4") withAutoprint else force)(\{ # examplesIf}
+\dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 # Create PRs
 results <- pr_create(
   repos = repos("my-organization"),
@@ -36,6 +36,6 @@ results <- pr_create(
   file_mapping = file_mapping("config.yml" = ".github/config.yml")
 )
 
-print(results)  # Explicitly print the summary
+print(results)  # Print the summary again
 \dontshow{\}) # examplesIf}
 }
