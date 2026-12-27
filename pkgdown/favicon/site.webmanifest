@@ -1,0 +1,10 @@
+{
+  "name": "multideploy",
+  "short_name": "multideploy",
+  "icons": [
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ],
+  "theme_color": "#265f9b",
+  "background_color": "#ffffff"
+}

@@ -1,7 +1,7 @@
 
 <!-- README.md is generated from README.Rmd. Please edit that file -->
 
-# multideploy <picture><source media="(prefers-color-scheme: dark)" srcset="man/figures/multideploy-logo-dark.svg"><img src="man/figures/multideploy-logo.svg" align="right" width="139" alt="a hex logo for the multideploy R package" /></picture>
+# multideploy <picture><source media="(prefers-color-scheme: dark)" srcset="man/figures/multideploy-logo-dark.svg"><img src="man/figures/multideploy-logo.svg" align="right" width="139" alt="The multideploy hex logo: three parachutes, each carrying a file" /></picture>
 
 <!-- badges: start -->
 

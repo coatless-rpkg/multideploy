@@ -75,6 +75,8 @@ repositories alone, change it to `repos("my-org", type = "public")`.
   `vignette("pull-requests")`. The first one shows how to practice on it yourself.
 - Diagrams show how a rollout works, how target paths are built, how each
   repository gets its status, and what happens in a pull request.
+- A new hex logo: one file parachuting into several places. It comes in light and
+  dark, moving and still.
 - The website has a dark mode and search.
 
 ## Requirements

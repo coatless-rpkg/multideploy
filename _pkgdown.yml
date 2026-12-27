@@ -5,6 +5,10 @@ template:
   light-switch: true
   theme: github-light
   theme-dark: github-dark
+  # The picture in link previews, which can't be an SVG
+  opengraph:
+    image:
+      src: apple-touch-icon.png
   # The same colors as the diagrams in man/figures
   bslib:
     primary: "#265f9b"

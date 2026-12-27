@@ -18,6 +18,29 @@
   }
 }
 
+// pkgdown puts the logo on every page, so the one in the README is for GitHub only
+.page-header picture {
+  display: none;
+}
+
+// The logo moves on the home page, unless the reader prefers less motion. In dark
+// mode, it is night in the logo too.
+$figures: "../../reference/figures/multideploy";
+
+.template-home img.logo {
+  content: url("#{$figures}-logo.svg");
+}
+
+html[data-bs-theme="dark"] {
+  img.logo {
+    content: url("#{$figures}-static-logo-dark.svg");
+  }
+
+  .template-home img.logo {
+    content: url("#{$figures}-logo-dark.svg");
+  }
+}
+
 // Function names in the text look like the links they are
 :not(pre) > code {
   color: inherit;
