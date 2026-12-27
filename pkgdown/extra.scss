@@ -1,0 +1,88 @@
+// Diagrams are as wide as the text. On a phone they scroll sideways, because
+// their text would be too small to read if they shrank to fit.
+.diagram {
+  overflow-x: auto;
+  margin: 1.5rem 0;
+
+  > p {
+    margin: 0;
+  }
+
+  svg,
+  img {
+    display: block;
+    width: 100%;
+    min-width: 37.5rem;
+    max-width: none;
+    height: auto;
+  }
+}
+
+// Function names in the text look like the links they are
+:not(pre) > code {
+  color: inherit;
+
+  a:any-link {
+    color: var(--bs-link-color);
+  }
+}
+
+a > code {
+  color: var(--bs-link-color);
+}
+
+// pkgdown hyphenates long words on phones, but a hyphen in code is misleading
+code {
+  hyphens: none;
+}
+
+// The version number of a development site, in a red that is easy to read
+.navbar .text-danger {
+  color: #b23a27 !important;
+}
+
+// `html` makes these outrank the highlighting theme, which comes later
+html[data-bs-theme="dark"] {
+  .navbar .text-danger {
+    color: #ff9f8b !important;
+  }
+
+  // Code blocks in the colors of the diagrams. Output is where the results are,
+  // so it is brighter than the theme's comments.
+  pre {
+    background-color: #152234;
+  }
+
+  pre code span.co {
+    color: #a3b5ca;
+  }
+
+  footer {
+    border-top-color: var(--bs-border-color);
+  }
+}
+
+// The theme's orange for variables is too light to read on white
+pre code span.va {
+  color: #a8480a;
+}
+
+// Example output keeps the colors of the terminal, where blue on dark or yellow
+// on white can't be read. These are the same hues, readable in each mode.
+$terminal: (
+  "BB0000": (#b23a27, #ff9f8b),
+  "00BB00": (#1f7647, #6fdba0),
+  "BBBB00": (#8a5a00, #f0c674),
+  "0000BB": (#265f9b, #7cbdf2),
+  "00BBBB": (#17707f, #7fd8e6)
+);
+
+@each $color, $shades in $terminal {
+  pre span[style*="#{$color}"] {
+    color: nth($shades, 1) !important;
+  }
+
+  html[data-bs-theme="dark"] pre span[style*="#{$color}"] {
+    color: nth($shades, 2) !important;
+  }
+}
